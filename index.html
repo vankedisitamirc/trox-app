@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TROX App</title>
+  <style>
+    * {margin:0;padding:0;box-sizing:border-box;font-family:"Inter",sans-serif;}
+    body {
+      background: radial-gradient(circle at top, #001f3f, #000);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    header {
+      padding: 15px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #00d9ff;
+    }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      padding: 20px;
+    }
+    .menu {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(255,255,255,0.05);
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding: 10px;
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 420px;
+    }
+    .menu button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .menu button.active {
+      color: #00d9ff;
+      font-weight: 700;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .btn {
+      background: #00d9ff;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      margin-top: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn:hover {
+      background: #00bde6;
+    }
+  </style>
+</head>
+<body>
+  <header>💎 TROX</header>
+  <main id="content">
+    <div id="home" class="page">
+      <div class="card">
+        <h2>Salam 👋</h2>
+        <p id="username">Yüklənir...</p>
+        <p>Balans: <span id="balance">0</span> TROX</p>
+        <button class="btn" onclick="openPage('tasks')">🎯 Tapşırıqları gör</button>
+      </div>
+    </div>
+
+    <div id="tasks" class="page" style="display:none;">
+      <div class="card">
+        <h2>🎯 Tapşırıqlar</h2>
+        <p>1. Telegram kanalımıza qoşul → 100 TROX</p>
+        <p>2. Günlük reklamı izlə → 50 TROX</p>
+        <button class="btn" onclick="alert('Tapşırıq tamamlandı!')">Tapşırığı tamamla</button>
+      </div>
+    </div>
+
+    <div id="referrals" class="page" style="display:none;">
+      <div class="card">
+        <h2>👥 Referans Sistemi</h2>
+        <p>Sənin ref linkin:</p>
+        <textarea id="reflink" style="width:100%;height:60px;border-radius:8px;text-align:center;"></textarea>
+        <p>1 referans = 1000 TROX</p>
+      </div>
+    </div>
+
+    <div id="wallet" class="page" style="display:none;">
+      <div class="card">
+        <h2>💰 Cüzdan</h2>
+        <p>Balans: <span id="walletBalance">0</span> TROX</p>
+        <button class="btn" onclick="alert('Çıxarış funksiyası tezliklə aktiv olacaq!')">Çıxarış et</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="menu">
+    <button id="mHome" class="active" onclick="openPage('home')">🏠</button>
+    <button id="mTasks" onclick="openPage('tasks')">🎯</button>
+    <button id="mRefs" onclick="openPage('referrals')">👥</button>
+    <button id="mWallet" onclick="openPage('wallet')">💰</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC9-th9facTwFG4_kmRgFDM72JeDQ7PTaw",
+      authDomain: "trox-app-6bea1.firebaseapp.com",
+      projectId: "trox-app-6bea1",
+      storageBucket: "trox-app-6bea1.firebasestorage.app",
+      messagingSenderId: "840980371937",
+      appId: "1:840980371937:web:a4602d07e634da8b75daa0",
+      measurementId: "G-7YW3LEPBDW"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("startapp") || "none";
+    const userId = Math.floor(Math.random()*1000000000).toString();
+
+    document.getElementById("reflink").value = `https://t.me/troxappbot?startapp=${userId}`;
+    document.getElementById("username").innerText = `İstifadəçi ID: ${userId}`;
+
+    async function loadUser() {
+      const refDoc = doc(db, "users", userId);
+      const snap = await getDoc(refDoc);
+      if (!snap.exists()) {
+        await setDoc(refDoc, { balance: 0, ref: ref });
+        if (ref !== "none") {
+          const inviter = doc(db, "users", ref);
+          await updateDoc(inviter, { balance: increment(1000) }).catch(()=>{});
+        }
+      }
+      const data = (await getDoc(refDoc)).data();
+      document.getElementById("balance").innerText = data.balance;
+      document.getElementById("walletBalance").innerText = data.balance;
+    }
+
+    loadUser();
+
+    window.openPage = (page) => {
+      document.querySelectorAll(".page").forEach(p => p.style.display = "none");
+      document.getElementById(page).style.display = "block";
+      document.querySelectorAll(".menu button").forEach(b => b.classList.remove("active"));
+      document.getElementById("m" + page.charAt(0).toUpperCase() + page.slice(1)).classList.add("active");
+    };
+  </script>
+</body>
+</html>
